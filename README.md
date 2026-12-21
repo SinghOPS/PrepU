@@ -1,74 +1,114 @@
-# Website Link
+# PrepU
 
-https://singhops.github.io/PrepU/
+PrepU is a hackathon prototype for practicing interview delivery and receiving structured feedback. The repository combines a browser landing page with React component experiments and AWS-oriented Python Lambda prototypes for video, emotion, transcription, and summary analysis.
 
-# Getting Started with Create React App
+The live landing page is intended to be a static site at [singhops.github.io/PrepU](https://singhops.github.io/PrepU/). This repository is an incomplete prototype: the browser components and AWS functions are not yet wired into one deployed end-to-end application.
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+## What is implemented
 
-## Available Scripts
+- A static landing page in `index.html` with the PrepU navigation, hero images, and footer styling.
+- Responsive styling and GSAP-based entrance animations in `styles.css` and `script.js`.
+- React 18 component experiments in `App.js`, `Dashboard.js`, `VideoStream.js`, and `FeedbackDisplay.js`.
+- AWS Lambda prototypes for Rekognition face detection/emotion analysis, transcription-oriented processing, SageMaker summarization, and an OpenAI response example.
+- A Create React App package configuration (`package.json`) for the React experiments.
 
-In the project directory, you can run:
+## Prototype status
 
-### `npm start`
+| Area | Repository evidence | Current status |
+| --- | --- | --- |
+| Static landing page | `index.html`, `styles.css`, `script.js` | Usable as a static preview |
+| React entry point | `index.js`, `App.js` | Incomplete layout: the files are not in the conventional `src/` and `public/` CRA directories |
+| Camera preview | `VideoStream.js` | Requests browser camera access through `navigator.mediaDevices.getUserMedia` |
+| Feedback/dashboard UI | `FeedbackDisplay.js`, `Dashboard.js` | Render placeholders only; no complete data flow |
+| AWS video analysis | `DetectFaces.py`, `Emotions.py`, `backend.py` | Standalone Lambda sketches with fixed bucket, object, role, and topic values |
+| Transcript summary | `Summarizer.py` | Reads a fixed S3 JSON object and invokes a fixed SageMaker endpoint |
+| OpenAI example | `OpenAPI.py` | AWS Lambda handler that reads `API_KEY` and calls GPT-3.5 |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Architecture
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```text
+Browser landing page
+  index.html + styles.css + script.js
 
-### `npm test`
+React prototype (not currently connected to the landing page)
+  index.js -> App.js
+              -> VideoStream.js
+              -> FeedbackDisplay.js
+              -> Dashboard.js
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+AWS proof-of-concept functions
+  S3 interview video
+      -> Rekognition face/video detection (DetectFaces.py / backend.py)
+      -> emotion frame analysis (Emotions.py)
+      -> transcription data
+      -> SageMaker summarization (Summarizer.py)
+  OpenAI example (OpenAPI.py)
+```
 
-### `npm run build`
+There is no shared API contract or deployment script connecting these pieces. AWS resource names and credentials are not automatically provisioned.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Run a static preview
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+The landing page can be previewed directly with any static file server. From the repository root:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```bash
+python3 -m http.server 8080
+```
 
-### `npm run eject`
+Open `http://localhost:8080/`. The page uses remote fonts and image URLs, so network access is required for those assets.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## React and package scripts
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Install the locked dependencies:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```bash
+npm ci
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+The package declares standard Create React App scripts:
 
-## Learn More
+```bash
+npm start
+npm test
+npm run build
+npm run eject
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+As checked in this repository, `npm start` and `npm run build` are not a complete working setup because CRA expects source files under `src/` and the HTML entry point under `public/`. The React files currently live at the repository root, and `public/` does not exist. Do not treat the scripts as evidence that the prototype is deployed as a React application.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+Use the static preview above for the current landing page.
 
-### Code Splitting
+## AWS Lambda prototypes
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+These scripts require AWS credentials and permissions outside the browser. They are sketches, not an installed application.
 
-### Analyzing the Bundle Size
+Common requirements:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+- Python and the AWS SDK (`boto3`)
+- AWS credentials with access to the resources referenced by the selected script
+- Service-specific resources and IAM permissions
+- Additional Lambda dependencies, such as OpenCV for `Emotions.py` and the OpenAI Python package for `OpenAPI.py`
 
-### Making a Progressive Web App
+Before invoking a script, replace or parameterize its hard-coded values:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+- `DetectFaces.py`: S3 bucket `face-detection-vid`, video `Sequence 01.mp4`, SNS topic ARN, Rekognition role ARN
+- `Emotions.py`: S3 bucket `face-detection-vid` and video `AdvaitEmotions.mp4`
+- `Summarizer.py`: S3 bucket `prepudata`, JSON key `samplejob.json`, SageMaker endpoint name
+- `backend.py`: S3 bucket `my-bucket`, Rekognition region/resources, and AWS service behavior
+- `OpenAPI.py`: Lambda environment variable `API_KEY`
 
-### Advanced Configuration
+AWS credentials should come from an IAM role or local credential provider, never be committed to source. The checked-in transcription ZIP appears to be a dependency bundle for a transcription experiment and is not referenced by an install or build script.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## Known limitations
 
-### Deployment
+- No backend or frontend API integration is present.
+- Several AWS handlers use fixed sample resources and are not reusable without configuration.
+- `Emotions.py` reads OpenCV frames, but its final emotion aggregation may run without any detected emotions.
+- `backend.py` combines APIs that do not match the AWS SDK method names used elsewhere (`Comprehend.transcribe_video` and Rekognition `detect_faces` are not valid general-purpose handlers for this event shape).
+- There are no test files in the repository.
+- The React component files contain placeholders and do not expose a completed interview session flow.
+- The manifest and some React assets reference `logo192.png` and `logo512.png`, which are not present in the repository.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Developer documentation
 
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+See [DEVELOPMENT.md](DEVELOPMENT.md) for repository layout, change boundaries, validation commands, and AWS prototype conventions.
