@@ -1,4 +1,3 @@
-import { gsap } from "gsap";
 gsap.from("#img1", {
     delay:0.4,
     opacity:0,
